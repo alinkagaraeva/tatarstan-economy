@@ -10,7 +10,8 @@ O,J=d['objects'],d['jobs']
 for f,n in [('r','Regular'),('b','Bold')]:
  fm.registerFont(TTFont(f,'report/fonts/LiberationSerif-'+n+'.ttf'))
 c=Canvas('report/report.pdf',pagesize=(595,842))
-c.setTitle('Анализ экономики Республики Татарстан. Отчёт по практике')
+c.setTitle('Анализ экономики Республики Татарстан. Отчёт по учебно-научной практике')
+c.setAuthor('Гараева Алина, Жмаев Роман')
 ink=green='black'
 def txt(x,y,t,size=11,f='r',col=ink,right=False):
  c.setFont(f,size);c.setFillColor(col);(c.drawRightString if right else c.drawString)(x,y,str(t))
@@ -87,10 +88,14 @@ def atlas(jobs=False):
   b,x=d['places'][city];u,v=xy(x,b);txt(u-15,v+11,city,8,'b')
  y-=308
 center(759,'Санкт-Петербургский государственный университет',14)
-center(519,'ОТЧЁТ ПО ПРАКТИКЕ',17,'b')
+center(548,'ОТЧЁТ',17,'b')
+center(521,'ПО УЧЕБНО-НАУЧНОЙ ПРАКТИКЕ',16,'b')
 center(475,'Анализ экономики Республики Татарстан',16,'b')
 center(437,'Пространственное распределение предприятий',14)
 center(416,'и спрос на труд по данным открытых источников',14)
+txt(345,315,'Выполнили:',14,'b')
+txt(345,291,'Гараева Алина, группа 402',14)
+txt(345,269,'Жмаев Роман, группа 402',14)
 center(93,'Санкт-Петербург')
 center(70,'2026')
 page('СОДЕРЖАНИЕ')
