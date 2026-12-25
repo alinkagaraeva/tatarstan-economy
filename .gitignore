@@ -7,3 +7,8 @@ data/raw/
 .venv/
 .env
 .DS_Store
+
+data/snapshots/
+data/processed/houses_full.json
+.local/
+.ruff_cache/

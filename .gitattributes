@@ -1,0 +1,6 @@
+*.pdf binary
+docs/*.csv -text linguist-generated=true
+docs/data.js linguist-generated=true
+docs/metrics.json linguist-generated=true
+data/processed/*.json linguist-generated=true
+data/processed/*.gz binary linguist-generated=true

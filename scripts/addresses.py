@@ -1,30 +1,64 @@
-import osmium as o,json,shapely as s,re
+"""Build the full regional house index independently of the current jobs."""
+
+import argparse
+import json
 from pathlib import Path
-src='data/raw/volga-latest.osm.pbf'
-region=s.geometry.shape(json.load(open('data/processed/boundary.geojson'))['geometry'])
-s.prepare(region)
-jobs=json.load(open('data/processed/listings.json'))
-def street(st):
- return re.sub(r'улица|проспект|переулок|шоссе|проезд|площадь|бульвар|[^а-я0-9]','',st.lower().replace('ё','е'))
-roads=[];houses=[]
-targets=[street(j[3]) for j in jobs]
-from functools import lru_cache
-@lru_cache(None)
-def wanted(name):return any(street(name) in j for j in targets)
-for obj in o.FileProcessor(src,o.osm.NODE|o.osm.WAY).with_locations('sparse_mem_array').with_filter(o.filter.KeyFilter('addr:housenumber','highway','waterway')):
- t=obj.tags
- road=t.get('highway') in ('trunk','motorway','primary') or t.get('waterway')=='river'
- if not road and not t.get('addr:street'):continue
- if obj.is_node(): x,y=obj.location.lon,obj.location.lat
- else:
-  if not obj.nodes or not obj.nodes[0].location.valid():continue
-  x,y=obj.nodes[0].lon,obj.nodes[0].lat
- if not (47<x<55 and 53.8<y<56.8 and s.contains_xy(region,x,y)):continue
- if road and obj.is_way() and len(obj.nodes)>1:
-  line=s.LineString([(n.lon,n.lat) for n in obj.nodes if n.location.valid()]).simplify(.001)
-  if line.length>.002:roads.append([int(t.get('waterway')=='river'),[[round(b,4),round(a,4)] for a,b in line.coords]])
- elif t.get('addr:housenumber') and t.get('addr:street') and wanted(t['addr:street']):
-  if obj.is_way():x,y=s.LineString([(n.lon,n.lat) for n in obj.nodes]).centroid.coords[0]
-  houses.append([t['addr:street'],t['addr:housenumber'],round(y,6),round(x,6)])
-json.dump(roads,open('data/processed/roads.json','w'))
-json.dump(houses,open('data/processed/houses.json','w'),ensure_ascii=False)
+
+import osmium as osm
+import shapely
+from shapely.geometry import shape
+
+root = Path(__file__).resolve().parents[1]
+folder = root / "data/processed"
+
+
+def main(src):
+    region = shape(json.loads((folder / "boundary.geojson").read_text())["geometry"])
+    shapely.prepare(region)
+    houses = []
+    stream = (
+        osm.FileProcessor(str(src), osm.osm.NODE | osm.osm.WAY)
+        .with_locations("sparse_mem_array")
+        .with_filter(osm.filter.KeyFilter("addr:housenumber"))
+    )
+    for obj in stream:
+        tags = obj.tags
+        street = tags.get("addr:street")
+        if not street or not tags.get("addr:housenumber"):
+            continue
+        if obj.is_node():
+            x, y = obj.location.lon, obj.location.lat
+        else:
+            if not obj.nodes or not obj.nodes[0].location.valid():
+                continue
+            x, y = obj.nodes[0].lon, obj.nodes[0].lat
+        if not shapely.contains_xy(region, x, y):
+            continue
+        if obj.is_way():
+            points = [(n.lon, n.lat) for n in obj.nodes if n.location.valid()]
+            if len(points) < 2:
+                continue
+            x, y = shapely.LineString(points).centroid.coords[0]
+        houses.append(
+            [
+                street,
+                tags["addr:housenumber"],
+                round(y, 6),
+                round(x, 6),
+                tags.get("addr:city", ""),
+                obj.type_str() + str(obj.id),
+            ]
+        )
+    if len(houses) < 1000:
+        raise ValueError("Недостаточно адресов для замены индекса")
+    out = folder / "houses_full.json"
+    temp = out.with_suffix(".tmp")
+    temp.write_text(json.dumps(houses, ensure_ascii=False, separators=(",", ":")))
+    temp.replace(out)
+    print("Адресов в регионе", len(houses))
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser()
+    args.add_argument("--pbf", type=Path, default=root / "data/raw/volga-latest.osm.pbf")
+    main(args.parse_args().pbf)
