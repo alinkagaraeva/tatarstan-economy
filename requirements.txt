@@ -1,5 +1,4 @@
-reportlab==5.2.0
+reportlab==4.4.10
 osmium==4.4.0
 shapely==2.2.0
 requests==2.34.2
-playwright==1.66.1

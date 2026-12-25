@@ -1,8 +1,146 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Атлас экономики Татарстана</title><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
-<header><div class="wrap"><b class="brand"><svg width="37" height="36" viewBox="0 0 36 36"><path fill="#78e0bf" d="M1 8 12 3v26L1 34zm13-5 10 5v26l-10-5zm12 5 9-5v26l-9 5z"/><path stroke="#113e38" fill="none" stroke-width="2" d="M0 25 12 13l9 9L36 9"/></svg>Атлас Татарстана</b><nav><a href="#mapview">Карта</a><a href="#analysis">Аналитика</a><a href="#sources">Источники</a></nav></div></header>
-<main class="wrap"><div class="headline"><h1>Экономика Татарстана</h1><span>Срез данных · 22 декабря 2026</span></div><div id="metrics"></div>
-<section id="mapview"><aside><div class="line"><strong>Фильтры</strong><button id="reset">Сбросить</button></div><input id="query" placeholder="Поиск по названию" aria-label="Поиск"><select id="city" aria-label="Территория"></select><div id="layers"></div><small id="hint"></small></aside><div id="canvas"><div id="map"></div><div class="tabs"><button class="on">Объекты</button><button>Вакансии</button><button>Зарплаты</button></div><div id="legend"></div></div></section>
-<details id="catalog"><summary id="total"></summary><div id="list"></div></details>
-<section id="analysis"><h2>Экономика региона</h2><p>В 2025 году ВРП Татарстана вырос на 2,9% в сопоставимых ценах. Обрабатывающие производства увеличили выпуск на 16,4%, а добыча сократилась на 0,9%. Эти отрасли близки по доле в экономике, но их динамика различается.</p><div id="graphs"></div><h2>Рынок труда</h2><p id="note"></p><div id="labor"></div><details><summary>Все города в выборке</summary><div id="table"></div></details></section>
-<section id="sources"><h2>Источники и данные</h2><p><a href="https://download.geofabrik.de/russia/volga-fed-district.html">Geofabrik</a> · © <a href="https://osm.org/copyright">OpenStreetMap contributors</a>, ODbL. Объекты, дороги и реки на 21.12.2026. Контур региона — <a href="https://github.com/codeforamerica/click_that_hood/blob/master/public/data/russia.geojson">Click That ’Hood</a>. Карта обобщена. Коды CSV по порядку от 0 до 4 — банки, банкоматы, магазины, услуги красоты и производства. Число отметок зависит от полноты картирования.</p><p><a href="https://www.centrrabota.ru/">ЦентрРабота</a> · выборка опубликованных строк городских списков за ноябрь и декабрь 2026 года. У 43 объявлений найден адрес. У остальных точка обозначает город. Ссылки на списки есть в карточках. Объявления могли закрыться.</p><p><a href="https://gossov.tatarstan.ru/file/gossov/docs/regulation_64946.pdf#page=103">Правительство Татарстана</a> · оценка ВРП и структура экономики за 2025 год. <a href="https://gossov.tatarstan.ru/file/gossov/docs/other_65849.pdf#page=2">Итоги года</a> · индексы и инвестиции.</p><a download href="objects.csv">Скачать объекты CSV</a>　<a download href="jobs.csv">Скачать вакансии CSV</a></section></main>
-<script src="leaflet.js"></script><script src="data.js"></script><script src="app.js"></script></html>
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Экономический атлас Татарстана</title>
+    <link rel="stylesheet" href="leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="#start"
+          ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+            <path
+              fill="#8ce7c1"
+              d="M1 7 12 3v26L1 33zm13-4 9 5v25l-9-5zm11 5 10-5v25l-10 5z"
+            />
+            <path
+              stroke="#113e38"
+              stroke-width="2.6"
+              fill="none"
+              d="m0 25 13-13 9 10L36 8"
+            /></svg
+          >Атлас Татарстана</a
+        >
+        <nav>
+          <a href="#atlas">Карта</a><a href="#analysis">Аналитика</a
+          ><a href="#quality">Качество данных</a><a href="#sources">Выгрузки</a>
+        </nav>
+        <a class="pdf" href="report.pdf" target="_blank" rel="noopener"
+          >Отчёт PDF ↗</a
+        >
+      </div>
+    </header>
+    <main class="wrap" id="start">
+      <div class="headline">
+        <div>
+          <h1>Экономика Татарстана</h1>
+          <p id="subtitle"></p>
+        </div>
+        <label class="stamp"
+          >Выборка вакансий<select id="snapshot"></select
+        ></label>
+      </div>
+      <section id="metrics" aria-label="Показатели выборки"></section>
+      <section id="atlas">
+        <aside>
+          <div class="line">
+            <strong>Фильтры</strong><button id="reset">Сбросить</button>
+          </div>
+          <input type="search" id="query" aria-label="Поиск" /><select
+            id="city"
+            aria-label="Территория"
+          ></select>
+          <select id="profession" aria-label="Группа профессий" hidden></select>
+          <div id="layers"></div>
+          <small id="hint"></small>
+        </aside>
+        <div id="canvas">
+          <div id="map" aria-label="Интерактивная карта Татарстана"></div>
+          <div class="tabs">
+            <button class="on">Объекты</button><button>Вакансии</button
+            ><button>Зарплаты</button><button>Связи</button>
+          </div>
+          <button id="home" aria-label="Весь регион" title="Весь регион">
+            ⌂
+          </button>
+          <div id="legend"></div>
+        </div>
+      </section>
+      <details id="catalog">
+        <summary id="total"></summary>
+        <div id="list"></div>
+      </details>
+      <section id="analysis">
+        <h2>Рынок труда</h2>
+        <p id="note"></p>
+        <div class="grid" id="labor"></div>
+        <details>
+          <summary>Все города выборки</summary>
+          <div id="cities" class="scroll"></div>
+        </details>
+      </section>
+      <section id="quality">
+        <h2>От объявления до объекта</h2>
+        <p>
+          Один адрес может соответствовать нескольким зданиям. На карте связи
+          показаны только для объявлений с единственным подходящим домом,
+          совпадением названия и близкой точкой OSM. Место работы требует
+          проверки.
+        </p>
+        <div id="funnel"></div>
+        <p id="reasons"></p>
+        <div id="examples" class="grid"></div>
+        <h2>Качество карты</h2>
+        <p id="banknote"></p>
+        <div id="zones" class="scroll"></div>
+        <details>
+          <summary>Как устроена проверка</summary>
+          <div id="method"></div>
+        </details>
+      </section>
+      <section>
+        <h2>Экономика региона в 2025 году</h2>
+        <p>
+          По оценке Кабинета Министров РТ валовой региональный продукт составил
+          5,73 трлн ₽. В сопоставимых ценах рост достиг 2,9%. Промышленное
+          производство выросло на 9,9%. Эти показатели дают контекст для
+          изучения региона.
+        </p>
+        <div class="grid" id="graphs"></div>
+      </section>
+      <section id="sources">
+        <h2>Источники и выгрузки</h2>
+        <p id="sourceinfo"></p>
+        <div id="downloads"></div>
+        <p>
+          <a href="https://download.geofabrik.de/russia/volga-fed-district.html"
+            >Geofabrik</a
+          >
+          · ©
+          <a href="https://www.openstreetmap.org/copyright"
+            >OpenStreetMap contributors</a
+          >, ODbL 1.0 ·
+          <a
+            href="https://github.com/codeforamerica/click_that_hood/blob/master/public/data/russia.geojson"
+            >Click That ’Hood</a
+          >
+          · <a href="https://www.centrrabota.ru/">ЦентрРабота</a> ·
+          <a href="https://www.cbr.ru/banking_sector/credit/FullCoList/"
+            >Банк России</a
+          >
+          ·
+          <a
+            href="https://gossov.tatarstan.ru/file/gossov/docs/regulation_64946.pdf#page=103"
+            >Кабинет Министров РТ</a
+          >
+        </p>
+      </section>
+    </main>
+    <script src="leaflet.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
